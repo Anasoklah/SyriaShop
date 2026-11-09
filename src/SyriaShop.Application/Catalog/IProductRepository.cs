@@ -10,6 +10,8 @@ public interface IProductRepository
 
     Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
+    Task<ICollection<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default);
+
     Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken cancellationToken = default);
 
     void Add(Product product);
