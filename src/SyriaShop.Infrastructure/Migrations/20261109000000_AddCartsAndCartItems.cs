@@ -96,7 +96,7 @@ namespace SyriaShop.Infrastructure.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropConstraint(
+            migrationBuilder.DropCheckConstraint(
                 name: "CK_CartItems_Quantity",
                 table: "CartItems");
 
