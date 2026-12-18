@@ -5,7 +5,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SyriaShop.Application;
 using SyriaShop.Application.Catalog;
+using SyriaShop.Application.Carts;
 using SyriaShop.Application.Identity;
+using SyriaShop.Application.Orders;
 using SyriaShop.Infrastructure.Identity;
 
 namespace SyriaShop.Infrastructure;
@@ -24,6 +26,8 @@ public static class DependencyInjection
 
         services.AddScoped<ICategoryRepository, Repositories.CategoryRepository>();
         services.AddScoped<IProductRepository, Repositories.ProductRepository>();
+        services.AddScoped<ICartRepository, Repositories.CartRepository>();
+        services.AddScoped<IOrderRepository, Repositories.OrderRepository>();
         services.AddScoped<IRefreshTokenRepository, Repositories.RefreshTokenRepository>();
         services.AddScoped<IUnitOfWork, UnitOfWork>();
 

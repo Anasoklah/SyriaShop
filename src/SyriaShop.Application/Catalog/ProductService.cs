@@ -66,6 +66,12 @@ public sealed class ProductService(
             request.DescriptionAr,
             request.ImageUrl);
 
+        if (!request.IsActive)
+        {
+            product.ChangeDetails(product.CategoryId, product.NameEn, product.NameAr,
+                product.DescriptionEn, product.DescriptionAr, product.ImageUrl, isActive: false);
+        }
+
         productRepository.Add(product);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

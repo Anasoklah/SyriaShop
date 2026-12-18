@@ -44,6 +44,18 @@ public sealed class ProductRepository(AppDbContext context) : IProductRepository
     public Task<Product?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Products.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
 
+    public async Task<ICollection<Product>> GetByIdsAsync(IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Products.AsNoTracking()
+            .Where(p => ids.Contains(p.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public Task<bool> SlugExistsAsync(string slug, Guid? excludeId, CancellationToken cancellationToken = default) =>
         context.Products.AnyAsync(
             p => p.Slug == slug && (excludeId == null || p.Id != excludeId),

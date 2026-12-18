@@ -67,4 +67,21 @@ public abstract class CatalogTestBase : IClassFixture<CatalogApiFactory>
 
         return client;
     }
+
+    protected virtual async Task<HttpClient> CreateCustomerClientAsync()
+    {
+        var email = $"customer-{Guid.NewGuid():N}@test.local";
+
+        var registerResponse = await HttpClient.PostAsJsonAsync("/api/auth/register", new RegisterRequest(
+            email, "Pass#2026!Customer"), JsonOptions);
+
+        registerResponse.EnsureSuccessStatusCode();
+
+        var tokens = (await registerResponse.Content.ReadFromJsonAsync<TokenPairResponse>(JsonOptions))!;
+
+        var client = Factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new("Bearer", tokens.AccessToken);
+
+        return client;
+    }
 }

@@ -33,6 +33,10 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.ImageUrl)
             .HasMaxLength(500);
 
+        // Compare the originally read stock on every tracked write. Direct SQL inventory
+        // adjustments change Stock atomically, invalidating stale administrative updates.
+        builder.Property(p => p.Stock).IsConcurrencyToken();
+
         builder.Property(p => p.Price)
             .HasPrecision(18, 2);
 
