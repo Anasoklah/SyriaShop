@@ -15,12 +15,14 @@ public sealed class RefreshToken : Entity
 
     public Guid UserId { get; private set; }
 
+    // Legacy property/column name: stores the SHA-256 hash, never the raw token.
     public string Token { get; private set; } = null!;
 
     public DateTimeOffset ExpiresAt { get; private set; }
 
     public DateTimeOffset? RevokedAt { get; private set; }
 
+    // Stores the replacement token's SHA-256 hash; name retained to avoid a migration.
     public string? ReplacedByToken { get; private set; }
 
     public bool IsExpired(DateTimeOffset now) => ExpiresAt <= now;

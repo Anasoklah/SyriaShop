@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using SyriaShop.Application;
@@ -70,7 +72,13 @@ public sealed class IdentityService(
 
     public async Task<TokenPairResponse> RefreshAsync(RefreshRequest request, CancellationToken cancellationToken = default)
     {
-        var stored = await refreshTokenRepository.GetByTokenAsync(request.RefreshToken, cancellationToken)
+        if (string.IsNullOrWhiteSpace(request.RefreshToken))
+        {
+            throw new UnauthorizedException(InvalidRefreshTokenMessage);
+        }
+
+        var tokenHash = HashRefreshToken(request.RefreshToken);
+        var stored = await refreshTokenRepository.GetByTokenAsync(tokenHash, cancellationToken)
             ?? throw new UnauthorizedException(InvalidRefreshTokenMessage);
 
         var now = timeProvider.GetUtcNow();
@@ -84,7 +92,8 @@ public sealed class IdentityService(
             ?? throw new UnauthorizedException(InvalidRefreshTokenMessage);
 
         var (accessToken, accessTokenExpiresAt) = await CreateAccessTokenAsync(user, now);
-        var nextRefreshToken = RefreshToken.Issue(user.Id, Guid.NewGuid().ToString("N"), now.Add(RefreshTokenLifetime), now);
+        var nextRawToken = GenerateRefreshToken();
+        var nextRefreshToken = RefreshToken.Issue(user.Id, HashRefreshToken(nextRawToken), now.Add(RefreshTokenLifetime), now);
 
         // The conditional revoke, the replacement insert and the theft
         // response revoke all commit as one unit of work; a partial state can
@@ -116,7 +125,7 @@ public sealed class IdentityService(
             throw new UnauthorizedException(InvalidRefreshTokenMessage);
         }
 
-        return new TokenPairResponse(accessToken, nextRefreshToken.Token, accessTokenExpiresAt);
+        return new TokenPairResponse(accessToken, nextRawToken, accessTokenExpiresAt);
     }
 
     public async Task RevokeUserTokensAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -126,6 +135,11 @@ public sealed class IdentityService(
         // persistence guaranteed at the service boundary if its implementation changes.
         await unitOfWork.SaveChangesAsync(cancellationToken);
     }
+
+    private static string GenerateRefreshToken() => Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
+
+    private static string HashRefreshToken(string rawToken) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(rawToken)));
 
     private async Task<(string AccessToken, DateTimeOffset ExpiresAt)> CreateAccessTokenAsync(
         ApplicationUser user,
@@ -151,10 +165,11 @@ public sealed class IdentityService(
         var now = timeProvider.GetUtcNow();
         var (accessToken, accessExpiresAt) = await CreateAccessTokenAsync(user, now);
 
-        var refreshToken = RefreshToken.Issue(user.Id, Guid.NewGuid().ToString("N"), now.Add(RefreshTokenLifetime), now);
+        var rawToken = GenerateRefreshToken();
+        var refreshToken = RefreshToken.Issue(user.Id, HashRefreshToken(rawToken), now.Add(RefreshTokenLifetime), now);
 
         refreshTokenRepository.Add(refreshToken);
 
-        return new TokenPairResponse(accessToken, refreshToken.Token, accessExpiresAt);
+        return new TokenPairResponse(accessToken, rawToken, accessExpiresAt);
     }
 }
