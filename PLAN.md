@@ -14,9 +14,9 @@
 
 **Current Phase:** Phase 4 — Cart & Orders (implementation/review fixes; acceptance pending)
 
-**Current Focus:** Review fixes on `feat/cart-and-orders`; preserve applied migration history and verify commerce concurrency safely.
+**Current Focus:** Authentication hardening on `fix/auth-hardening`: refresh-token hashing, login lockout, and authenticated logout; human acceptance remains pending.
 
-**Next Step:** Run integration tests on an isolated SQL database, then obtain human review/acceptance before pushing or merging. Local database recreation and ordered local commits were explicitly authorized.
+**Next Step:** Obtain human review of authentication hardening and configure an isolated SQL Server for the remaining commerce concurrency checks. No commit, push, or migration is authorized for this task.
 
 **Development Status:** In Progress
 
@@ -136,7 +136,7 @@
 
 **Status:** Implemented with review fixes — verification incomplete; human acceptance pending
 
-**Branch:** `feat/auth-jwt`
+**Branches:** `feat/auth-jwt` (original implementation); `fix/auth-hardening` (current security fixes)
 
 ### Authentication
 
@@ -171,6 +171,28 @@
 - [x] 32 unit tests passing.
 - [x] 24 integration tests passing.
 - [x] 56 tests passing in total.
+
+### Authentication Hardening — 2026-12-18
+
+**Status:** Implemented; targeted checks passed; full-suite verification incomplete; awaiting human review/acceptance.
+
+| Fix | Implementation | Verification |
+| --- | --- | --- |
+| Refresh-token hashing | Generate 32 random bytes; return the raw token only to the caller; persist SHA-256 hex digests in existing `Token` and `ReplacedByToken` columns. Hash incoming refresh tokens before lookup; preserve transactional rotation and reuse revocation. | Registration/login storage, stored-hash rejection, rotation/reuse, and null/blank input cases passed in the auth suite. |
+| Login lockout | Enable failed-password lockout: 5 failed attempts, 15-minute lockout, allowed for new users; retain generic authentication errors and reset failed attempts on successful login. | Threshold, duration, generic failures, blocked valid credentials during lockout, and successful-login reset cases passed. |
+| Logout | Add authorized `POST /api/auth/logout`, return 204, derive the caller only from a non-empty GUID `sub`, and persist revocation of all caller refresh sessions without accepting a user ID. Preserve JWT claims without inbound mapping. | Anonymous and missing/invalid/empty subject rejection, all-caller-session revocation, other-user isolation, persistence, and OpenAPI protection checks passed. |
+
+**Verification on the Windows working tree (2026-12-18):**
+
+- `dotnet build SyriaShop.slnx --nologo -v minimal`: passed; 0 warnings, 0 errors (exit 0).
+- `dotnet test SyriaShop.slnx --nologo -v minimal`: unit 91/91 passed; integration 86/96 passed, 10 failed, none skipped (exit 1).
+- All 10 full-suite failures are the existing `CommerceConcurrencyTests` fixture guard: missing `SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION`. Baseline before these changes: unit 91/91; integration 71/81 with the same 10 fixture failures. No all-tests-passing claim is made.
+- Focused `AuthEndpointsTests` + `OpenApiEndpointsTests` run with `--no-build`: 34/34 passed, none failed/skipped (exit 0).
+- The interrupted final run had no test exit files and included a SQL timeout; it was not used as final evidence. The complete rerun produced all three exit files and the results above.
+- `git diff --check`: passed. Git reports LF-to-CRLF working-copy notices, not compiler warnings.
+- Logs and exit files remain in `%TEMP%\SyriaShop-auth-hardening\` (`final-build`, `final-test`, `auth-openapi-test`).
+
+**Security/deployment notes:** No schema change, migration, dependency addition, commit, or push. Existing plaintext refresh tokens will no longer match hashed lookup and require re-login; no plaintext fallback was added. Logout revokes refresh sessions, not already-issued access JWTs (which remain valid until expiry). Existing accounts with `LockoutEnabled=false` are not automatically changed. This run does not establish isolated-database verification for the general endpoint suite or real SQL concurrency coverage. All human-review and final-acceptance checklist items remain unchanged.
 
 ### Human Review
 
