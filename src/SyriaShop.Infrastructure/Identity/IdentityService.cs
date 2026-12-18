@@ -119,8 +119,13 @@ public sealed class IdentityService(
         return new TokenPairResponse(accessToken, nextRefreshToken.Token, accessTokenExpiresAt);
     }
 
-    public async Task RevokeUserTokensAsync(Guid userId, CancellationToken cancellationToken = default) =>
+    public async Task RevokeUserTokensAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
         await refreshTokenRepository.RevokeActiveTokensForUserAsync(userId, cancellationToken);
+        // The repository currently writes immediately via ExecuteUpdateAsync; keep
+        // persistence guaranteed at the service boundary if its implementation changes.
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+    }
 
     private async Task<(string AccessToken, DateTimeOffset ExpiresAt)> CreateAccessTokenAsync(
         ApplicationUser user,

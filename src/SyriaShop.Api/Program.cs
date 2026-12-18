@@ -33,6 +33,8 @@ builder.Services
     })
     .AddJwtBearer(options =>
     {
+        // Preserve JWT sub so ownership is never inferred from a different claim.
+        options.MapInboundClaims = false;
         options.TokenValidationParameters = new Microsoft.IdentityModel.Tokens.TokenValidationParameters
         {
             ValidateIssuer = true,
