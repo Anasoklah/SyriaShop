@@ -8,7 +8,8 @@ public sealed class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
 {
     public void Configure(EntityTypeBuilder<CartItem> builder)
     {
-        builder.ToTable("CartItems");
+        builder.ToTable("CartItems", table =>
+            table.HasCheckConstraint("CK_CartItems_Quantity", "[Quantity] >= 1 AND [Quantity] <= 50"));
 
         builder.HasKey(i => i.Id);
 
@@ -22,14 +23,6 @@ public sealed class CartItemConfiguration : IEntityTypeConfiguration<CartItem>
 
         builder.Property(i => i.UnitPrice)
             .HasPrecision(18, 2);
-
-        builder.Property(i => i.Quantity)
-            .HasComputedColumnConstraint("[(Quantity) BETWEEN (1) AND (50)]");
-
-        builder.HasOne<Cart>()
-            .WithMany(c => c.Items)
-            .HasForeignKey(i => i.CartId)
-            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<Product>()
             .WithMany()

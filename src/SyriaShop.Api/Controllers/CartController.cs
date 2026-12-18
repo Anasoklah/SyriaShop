@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SyriaShop.Application;
-using SyriaShop.Application.Cart;
+using SyriaShop.Application.Carts;
 
 namespace SyriaShop.Api.Controllers;
 

@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using SyriaShop.Application;
 using SyriaShop.Application.Catalog;
-using SyriaShop.Application.Cart;
+using SyriaShop.Application.Carts;
 using SyriaShop.Application.Identity;
 using SyriaShop.Application.Orders;
 using SyriaShop.Infrastructure.Identity;

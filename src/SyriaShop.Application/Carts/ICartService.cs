@@ -1,4 +1,4 @@
-namespace SyriaShop.Application.Cart;
+namespace SyriaShop.Application.Carts;
 
 public interface ICartService
 {

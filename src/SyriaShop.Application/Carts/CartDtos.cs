@@ -1,6 +1,6 @@
 using SyriaShop.Domain;
 
-namespace SyriaShop.Application.Cart;
+namespace SyriaShop.Application.Carts;
 
 public record CartResponse(Guid Id, IReadOnlyCollection<CartItemResponse> Items, decimal Total);
 

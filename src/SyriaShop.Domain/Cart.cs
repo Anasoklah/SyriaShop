@@ -4,8 +4,6 @@ public sealed class Cart : Entity
 {
     private const int InitialQuantity = 1;
 
-    private readonly List<CartItem> _items = [];
-
     private Cart(Guid ownerId)
     {
         OwnerId = ownerId;
@@ -13,9 +11,9 @@ public sealed class Cart : Entity
 
     public Guid OwnerId { get; private set; }
 
-    public ICollection<CartItem> Items => _items;
+    public ICollection<CartItem> Items { get; } = [];
 
-    public decimal Total => _items.Sum(i => i.LineTotal);
+    public decimal Total => Items.Sum(i => i.LineTotal);
 
     public static Cart Create(Guid ownerUserId)
     {
@@ -38,7 +36,7 @@ public sealed class Cart : Entity
 
     public void UpdateItemQuantity(Guid itemId, int quantity)
     {
-        var item = _items.FirstOrDefault(i => i.Id == itemId)
+        var item = Items.FirstOrDefault(i => i.Id == itemId)
             ?? throw new DomainException("Cart item not found.");
 
         item.SetQuantity(quantity);
@@ -46,24 +44,24 @@ public sealed class Cart : Entity
 
     public void RemoveItem(Guid itemId)
     {
-        var item = _items.FirstOrDefault(i => i.Id == itemId);
+        var item = Items.FirstOrDefault(i => i.Id == itemId);
 
         if (item is null)
         {
             return;
         }
 
-        _items.Remove(item);
+        Items.Remove(item);
     }
 
     public void Clear()
     {
-        _items.Clear();
+        Items.Clear();
     }
 
     private CartItem GetOrCreateItem(Guid productId, string productNameEn, string productNameAr, decimal unitPrice)
     {
-        var existing = _items.FirstOrDefault(i => i.ProductId == productId);
+        var existing = Items.FirstOrDefault(i => i.ProductId == productId);
 
         if (existing is not null)
         {
@@ -73,7 +71,7 @@ public sealed class Cart : Entity
         }
 
         var created = CartItem.Create(Id, productId, quantity: InitialQuantity, productNameEn, productNameAr, unitPrice);
-        _items.Add(created);
+        Items.Add(created);
 
         return created;
     }

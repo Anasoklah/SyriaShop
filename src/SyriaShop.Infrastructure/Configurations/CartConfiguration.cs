@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using SyriaShop.Domain;
+using SyriaShop.Infrastructure.Identity;
 
 namespace SyriaShop.Infrastructure.Configurations;
 
@@ -11,6 +12,11 @@ public sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
         builder.ToTable("Carts");
 
         builder.HasKey(c => c.Id);
+
+        builder.HasOne<ApplicationUser>()
+            .WithMany()
+            .HasForeignKey(c => c.OwnerId)
+            .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasMany(c => c.Items)
             .WithOne(i => i.Cart)

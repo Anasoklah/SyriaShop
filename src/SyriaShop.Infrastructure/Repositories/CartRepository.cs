@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using SyriaShop.Application;
-using SyriaShop.Application.Cart;
+using SyriaShop.Application.Carts;
 using SyriaShop.Domain;
 
 namespace SyriaShop.Infrastructure.Repositories;
 
 public sealed class CartRepository(AppDbContext context, IUnitOfWork unitOfWork) : ICartRepository
 {
-    public async Task<Cart?> GetOrCreateByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<Cart> GetOrCreateByUserIdAsync(Guid userId, CancellationToken cancellationToken = default)
     {
         var cart = await context.Carts
             .Include(c => c.Items)
@@ -29,10 +29,17 @@ public sealed class CartRepository(AppDbContext context, IUnitOfWork unitOfWork)
     public Task<Cart?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         context.Carts.Include(c => c.Items).FirstOrDefaultAsync(c => c.Id == id, cancellationToken);
 
-    public async Task<CartItem?> AddItemAsync(Cart cart, Guid productId, int quantity,
+    public async Task<CartItem> AddItemAsync(Cart cart, Guid productId, int quantity,
         string productNameEn, string productNameAr, decimal unitPrice, CancellationToken cancellationToken = default)
     {
+        var isNewItem = cart.Items.All(i => i.ProductId != productId);
+
         var item = cart.AddOrUpdateItem(productId, quantity, productNameEn, productNameAr, unitPrice);
+
+        if (isNewItem)
+        {
+            context.CartItems.Add(item);
+        }
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -83,23 +90,5 @@ public sealed class CartRepository(AppDbContext context, IUnitOfWork unitOfWork)
         cart.Clear();
 
         await unitOfWork.SaveChangesAsync(cancellationToken);
-    }
-
-    public void Add(Cart cart) => context.Add(cart);
-
-    public void AddRange(CartItem[] items)
-    {
-        foreach (var item in items)
-        {
-            context.CartItems.Add(item);
-        }
-    }
-
-    public void RemoveRange(CartItem[] items)
-    {
-        foreach (var item in items)
-        {
-            context.CartItems.Remove(item);
-        }
     }
 }
