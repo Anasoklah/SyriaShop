@@ -54,7 +54,7 @@ public sealed class IdentityService(
             throw new UnauthorizedException("Invalid credentials.");
         }
 
-        var passwordValid = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: false);
+        var passwordValid = await signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
 
         if (!passwordValid.Succeeded)
         {
