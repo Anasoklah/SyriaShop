@@ -12,11 +12,11 @@
 
 **Project:** SyriaShop
 
-**Current Phase:** Phase 3 — Identity & Auth
+**Current Phase:** Phase 4 — Cart & Orders (implementation/review fixes; acceptance pending)
 
-**Current Focus:** Human review of Phase 3 on `feat/auth-jwt`.
+**Current Focus:** Review fixes on `feat/cart-and-orders`; preserve applied migration history and verify commerce concurrency safely.
 
-**Next Step:** Complete the human review, approve and merge Phase 3, then start planning Phase 4 — Cart & Orders.
+**Next Step:** Run integration tests on an isolated SQL database, then obtain human review/acceptance before pushing or merging. Local database recreation and ordered local commits were explicitly authorized.
 
 **Development Status:** In Progress
 
@@ -24,13 +24,14 @@
 
 ## Status Definitions
 
-| Status | Meaning |
-|---|---|
-| Not Started | Work has not started. |
-| In Progress | Implementation is currently underway. |
-| Implemented | Implementation and relevant tests are complete. |
+| Status                | Meaning                                                |
+| --------------------- | ------------------------------------------------------ |
+| Not Started           | Work has not started.                                  |
+| In Progress           | Implementation is currently underway.                  |
+| Implemented           | Code is present; verification is reported separately. |
+| Verified              | Explicitly listed checks passed in a named scope.      |
 | Awaiting Human Review | Implementation is ready but human approval is pending. |
-| Accepted | Human review is complete and the work is approved. |
+| Accepted              | Human review is complete and the work is approved.     |
 
 ### Checklist Rules
 
@@ -54,7 +55,7 @@
 - [x] Initial solution builds with zero errors and warnings.
 - [x] `AGENTS.md` created with AI development rules.
 - [x] `README.md` created.
-- [x] Repository published to GitHub: https://github.com/Anasoklah/SyriaShop
+- [x] Repository published to GitHub: <https://github.com/Anasoklah/SyriaShop>
 - [x] SSH deploy key configured for GitHub access.
 
 ---
@@ -133,7 +134,7 @@
 
 # Phase 3 — Identity & Authentication
 
-**Status:** Implemented — Awaiting Human Review
+**Status:** Implemented with review fixes — verification incomplete; human acceptance pending
 
 **Branch:** `feat/auth-jwt`
 
@@ -184,7 +185,36 @@
 
 # Phase 4 — Cart & Orders
 
-**Status:** Not Started
+**Status:** Implemented — Awaiting Human Review
+
+**Branch:** `feat/cart-and-orders`
+
+**Notes:** Code and test cases are present. The full migration chain was applied successfully to the explicitly authorized recreated local database; integration behavior remains unverified. Payment status tracking independent from order status still needs a business rule decision. No Phase 4 checklist has been marked accepted by the agent.
+
+### Phase 4 verification record — 2026-12-18
+
+| Area | Implemented | Verified in this repair pass | Human acceptance |
+| --- | --- | --- | --- |
+| Cart/checkout serialization | Transaction-owned SQL application lock per customer, acquired before cart reads/creation for all cart operations and checkout | Builds; isolated-SQL concurrency cases written, not executed | Pending |
+| Order status/cancellation | Original-status concurrency predicate; save successful transition before inventory restoration, within one transaction; conflicts map to 409 | Model/unit checks pass; SQL race cases not executed | Pending |
+| Administrative stock overlap | Original Stock is an EF concurrency token; atomic inventory SQL changes invalidate stale tracked product writes | Model check passes; sale/cancellation overlap cases written, not executed | Pending |
+| Order text and aggregate | Normalize then validate/store; order creates linked immutable item snapshots and calculates its own total | Order/model unit selection: 42 passed, 0 failed | Pending |
+| OpenAPI security | Bearer requirements only on authorized operations; public operations have no requirement | JSON structure and public/customer/admin cases compile; endpoint suite not run | Pending |
+| Migration chain | Historical cart migration retained; differential order migration and current snapshot generated | Offline model comparison: no pending changes; all five migrations applied to recreated local SyriaShopDb; history, empty commerce tables, keys, checks and indexes verified | Pending |
+
+**Build:** `dotnet build SyriaShop.slnx --no-restore -v minimal` succeeded with 0 errors. Existing package vulnerability warnings (NU1902/NU1903) and existing CartTests xUnit2013 remain; no packages were changed.
+
+**Executed tests:** Only `OrderTests` and `CommerceModelTests` in the unit project (42 passing cases). Model inspection does not open a SQL connection. This is not a full-suite or integration-test pass.
+
+**Written, not executed:** `CommerceConcurrencyTests` covers two cancellations, cancellation versus administrative confirmation, checkout versus cart mutation in both lock orders, two checkouts, stale administrative stock writes versus sale/cancellation, and rollback after order persistence with zero/one inventory decrement. `OpenApiEndpointsTests` checks JSON/security for public, customer and admin operations. Existing cart/order endpoint tests also still require isolated database verification.
+
+**Isolated SQL test setup:** `CommerceConcurrencyTests` requires the explicitly supplied environment variable `SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION`. It never uses the app's `.env` connection; it replaces the database name with a unique `SyriaShopConcurrencyTests_<guid>`, creates it with `EnsureCreated`, and deletes that test-only database afterwards. Run only against a disposable SQL Server with suitable create/drop permissions. These tests validate the current relational model, not the migration upgrade path. Other existing endpoint fixtures use application configuration and must be redirected to an isolated database before execution.
+
+**Migration provenance and repair:** Commit `357b353d07bd16b2e5661482cdb5fb772a6f21c3` contains `20261109000000_AddCartsAndCartItems`. GitHub currently has only main/auth/scalar branches; this alone cannot establish whether a migration was applied or shared. Anas reported existing cart/order tables and directed that the historical cart migration be treated as applied. Its original `Up` operations are retained. Its old Designer did not compile and the committed snapshot omitted carts, so target metadata was reconstructed from the valid committed snapshot plus the historical cart schema (including the already-created quantity check); only the invalid `DropConstraint` API name in `Down` was corrected to `DropCheckConstraint`.
+
+The uncommitted replacement `20261218142656_AddCartsAndOrderItems` was removed in favor of `20261218151436_AddOrdersFromExistingCart` (+ Designer/current snapshot). The differential migration creates only `Orders`/`OrderItems`, their indexes/FKs and the order-item quantity check. It neither recreates existing carts nor duplicates their quantity check, changes product columns, or renames tables. Status/Stock concurrency predicates need no new SQL columns.
+
+**Authorized local database reset — 2026-12-18:** Anas explicitly approved deleting SyriaShopDb without backup. EF context info and SQL server machine identity confirmed the local target `ANAS-OKLAH\ANAS_O` / `SyriaShopDb`. The old history contained `20261218142656_AddCartsAndOrderItems`. `dotnet ef database drop --force` followed by `dotnet ef database update` succeeded. The new history contains `20261106153852_Initial`, `20261106161530_AddCatalog`, `20261107222433_AddIdentity`, `20261109000000_AddCartsAndCartItems`, and `20261218151436_AddOrdersFromExistingCart` (all EF 10.0.14). Carts, CartItems, Orders and OrderItems exist with zero rows; primary/foreign keys, quantity checks and expected indexes were verified directly. This fresh-database check is not evidence of a non-destructive upgrade of an existing database. Integration tests and human acceptance remain pending. Ordered local commits were subsequently authorized; no push or merge is authorized.
 
 **Goal:** Implement the complete shopping and order lifecycle for authenticated customers.
 
@@ -434,6 +464,7 @@ The allowed cancellation transitions must be explicitly defined before implement
 - [ ] Verify production health and API availability.
 
 **Optional:**
+
 - [ ] Deploy to Azure or another suitable hosting provider.
 
 ---
@@ -470,4 +501,4 @@ These items are not part of the initial delivery scope. They require separate re
 
 ---
 
-*Last updated: 2026-11-09*
+_Last updated: 2026-12-18_
