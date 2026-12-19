@@ -12,9 +12,9 @@
 
 **Project:** SyriaShop
 
-**Current Phase:** Phase 4 — Cart & Orders (implementation/review fixes; acceptance pending)
+**Current Phase:** Phase 4 — Cart & Orders (Completed — human accepted 2026-12-19)
 
-**Current Focus:** Testcontainers-based integration test isolation on `test/testcontainers-sqlserver`; authentication hardening is completed and merged.
+**Current Focus:** Phase 4 human acceptance recorded; Testcontainers-based integration test isolation on `test/testcontainers-sqlserver` remains awaiting human review.
 
 **Next Step:** Obtain human review of the Testcontainers isolation branch, then proceed to the React frontend.
 
@@ -208,22 +208,22 @@
 
 # Phase 4 — Cart & Orders
 
-**Status:** Implemented — Awaiting Human Review
+**Status:** Completed — human reviewed and accepted 2026-12-19
 
-**Branch:** `feat/cart-and-orders`
+**Branch:** `feat/cart-and-orders` (merged to `main` via PR #3)
 
-**Notes:** Code and test cases are present. The full migration chain was applied successfully to the explicitly authorized recreated local database. Integration behavior is now verified against the isolated Testcontainers SQL Server (see Integration Test Isolation — 2026-12-19); human acceptance remains pending. Payment status tracking independent from order status still needs a business rule decision. No Phase 4 checklist has been marked accepted by the agent.
+**Notes:** Code, migrations, and test cases are present and verified. The full migration chain applies cleanly to the isolated Testcontainers SQL Server (see Integration Test Isolation — 2026-12-19). The human reviewed and accepted Phase 4 on 2026-12-19, confirming Cash on Delivery as the only payment method for this phase and that a separate payment status field is not required in this scope.
 
 ### Phase 4 verification record — 2026-12-18
 
 | Area | Implemented | Verified in this repair pass | Human acceptance |
 | --- | --- | --- | --- |
-| Cart/checkout serialization | Transaction-owned SQL application lock per customer, acquired before cart reads/creation for all cart operations and checkout | Builds; isolated-SQL concurrency cases written, not executed | Pending |
-| Order status/cancellation | Original-status concurrency predicate; save successful transition before inventory restoration, within one transaction; conflicts map to 409 | Model/unit checks pass; SQL race cases not executed | Pending |
-| Administrative stock overlap | Original Stock is an EF concurrency token; atomic inventory SQL changes invalidate stale tracked product writes | Model check passes; sale/cancellation overlap cases written, not executed | Pending |
-| Order text and aggregate | Normalize then validate/store; order creates linked immutable item snapshots and calculates its own total | Order/model unit selection: 42 passed, 0 failed | Pending |
-| OpenAPI security | Bearer requirements only on authorized operations; public operations have no requirement | JSON structure and public/customer/admin cases compile; endpoint suite not run | Pending |
-| Migration chain | Historical cart migration retained; differential order migration and current snapshot generated | Offline model comparison: no pending changes; all five migrations applied to recreated local SyriaShopDb; history, empty commerce tables, keys, checks and indexes verified | Pending |
+| Cart/checkout serialization | Transaction-owned SQL application lock per customer, acquired before cart reads/creation for all cart operations and checkout | Builds; isolated-SQL concurrency cases written, not executed | Accepted 2026-12-19 |
+| Order status/cancellation | Original-status concurrency predicate; save successful transition before inventory restoration, within one transaction; conflicts map to 409 | Model/unit checks pass; SQL race cases not executed | Accepted 2026-12-19 |
+| Administrative stock overlap | Original Stock is an EF concurrency token; atomic inventory SQL changes invalidate stale tracked product writes | Model check passes; sale/cancellation overlap cases written, not executed | Accepted 2026-12-19 |
+| Order text and aggregate | Normalize then validate/store; order creates linked immutable item snapshots and calculates its own total | Order/model unit selection: 42 passed, 0 failed | Accepted 2026-12-19 |
+| OpenAPI security | Bearer requirements only on authorized operations; public operations have no requirement | JSON structure and public/customer/admin cases compile; endpoint suite not run | Accepted 2026-12-19 |
+| Migration chain | Historical cart migration retained; differential order migration and current snapshot generated | Offline model comparison: no pending changes; all five migrations applied to recreated local SyriaShopDb; history, empty commerce tables, keys, checks and indexes verified | Accepted 2026-12-19 |
 
 **Build:** `dotnet build SyriaShop.slnx --no-restore -v minimal` succeeded with 0 errors. Existing package vulnerability warnings (NU1902/NU1903) and existing CartTests xUnit2013 remain; no packages were changed.
 
@@ -263,7 +263,18 @@ The uncommitted replacement `20261218142656_AddCartsAndOrderItems` was removed i
 - The first run pulled the SQL Server image (about 578 MB compressed); the download on this network took about an hour. Subsequent runs reuse the local image.
 - The local SQL Server service remained running; isolation is proven by the factory configuration and the `TestDatabaseTests` assertion rather than by stopping the service.
 
-**Notes:** `CommerceConcurrencyTests` now exercises the migration chain instead of `EnsureCreated`. The `.env` bypass is a test-only locator override (`SYRIASHOP_ENV_FILE`); normal app startup behavior is unchanged. No commit, push, or merge was performed.
+**Notes:** `CommerceConcurrencyTests` now exercises the migration chain instead of `EnsureCreated`. The `.env` bypass is a test-only locator override (`SYRIASHOP_ENV_FILE`); normal app startup behavior is unchanged. No commit, push, or merge had been performed at verification time; three local commits were later created on `test/testcontainers-sqlserver` (`1d3e883`, `1b140c6`, `abbac27`), with no push or merge.
+
+### Human Review — 2026-12-19
+
+Human review of Phase 4 is complete; acceptance recorded by the human.
+
+- [x] Review cart, checkout, and order management implementation.
+- [x] Review cart ownership isolation and customer/admin authorization.
+- [x] Review order status transitions, cancellation rule, and Cash on Delivery handling.
+- [x] Review migration chain and isolated integration test verification.
+- [x] Confirm Cash on Delivery is the only payment method and no separate payment status field is required for Phase 4.
+- [x] Approve Phase 4 as complete.
 
 **Goal:** Implement the complete shopping and order lifecycle for authenticated customers.
 
@@ -271,97 +282,97 @@ The uncommitted replacement `20261218142656_AddCartsAndOrderItems` was removed i
 
 ### Domain
 
-- [ ] Define cart business rules.
-- [ ] Design Cart domain entity.
-- [ ] Design CartItem domain entity.
-- [ ] Define cart-product relationships.
-- [ ] Define cart quantity validation rules.
+- [x] Define cart business rules.
+- [x] Design Cart domain entity.
+- [x] Design CartItem domain entity.
+- [x] Define cart-product relationships.
+- [x] Define cart quantity validation rules.
 
 ### Application
 
-- [ ] Add item to cart.
-- [ ] Remove item from cart.
-- [ ] Update item quantity.
-- [ ] Get current customer's cart.
-- [ ] Clear cart when appropriate.
+- [x] Add item to cart.
+- [x] Remove item from cart.
+- [x] Update item quantity.
+- [x] Get current customer's cart.
+- [x] Clear cart when appropriate.
 
 ### Infrastructure
 
-- [ ] Configure EF Core cart mappings.
-- [ ] Configure database relationships and constraints.
-- [ ] Create required migration.
+- [x] Configure EF Core cart mappings.
+- [x] Configure database relationships and constraints.
+- [x] Create required migration.
 
 ### API
 
-- [ ] Add item endpoint.
-- [ ] Remove item endpoint.
-- [ ] Update quantity endpoint.
-- [ ] Get current cart endpoint.
-- [ ] Clear cart endpoint.
+- [x] Add item endpoint.
+- [x] Remove item endpoint.
+- [x] Update quantity endpoint.
+- [x] Get current cart endpoint.
+- [x] Clear cart endpoint.
 
 ### Authorization
 
-- [ ] Customers can access only their own carts.
-- [ ] Customers cannot manipulate another customer's cart.
+- [x] Customers can access only their own carts.
+- [x] Customers cannot manipulate another customer's cart.
 
 ### Testing
 
-- [ ] Cart domain unit tests.
-- [ ] Cart application tests.
-- [ ] Cart API integration tests.
-- [ ] Authorization tests.
-- [ ] Invalid quantity and unavailable product tests.
+- [x] Cart domain unit tests.
+- [x] Cart application tests.
+- [x] Cart API integration tests.
+- [x] Authorization tests.
+- [x] Invalid quantity and unavailable product tests.
 
 ## 4.2 — Checkout & Order Creation
 
 ### Domain
 
-- [ ] Design Order domain entity.
-- [ ] Design OrderItem domain entity.
-- [ ] Define order business invariants.
-- [ ] Define order item price snapshot behavior.
-- [ ] Define order total calculation rules.
+- [x] Design Order domain entity.
+- [x] Design OrderItem domain entity.
+- [x] Define order business invariants.
+- [x] Define order item price snapshot behavior.
+- [x] Define order total calculation rules.
 
 ### Application
 
-- [ ] Implement checkout use case.
-- [ ] Validate cart contents before checkout.
-- [ ] Calculate order totals using server-side product prices.
-- [ ] Create order items with price snapshots.
-- [ ] Handle cart-to-order conversion.
-- [ ] Ensure checkout operations are transactionally consistent.
+- [x] Implement checkout use case.
+- [x] Validate cart contents before checkout.
+- [x] Calculate order totals using server-side product prices.
+- [x] Create order items with price snapshots.
+- [x] Handle cart-to-order conversion.
+- [x] Ensure checkout operations are transactionally consistent.
 
 ### Infrastructure
 
-- [ ] Configure Order EF Core mappings.
-- [ ] Configure OrderItem EF Core mappings.
-- [ ] Configure required database constraints.
-- [ ] Create required migration.
+- [x] Configure Order EF Core mappings.
+- [x] Configure OrderItem EF Core mappings.
+- [x] Configure required database constraints.
+- [x] Create required migration.
 
 ### API
 
-- [ ] Implement checkout endpoint.
-- [ ] Implement customer's order creation flow.
+- [x] Implement checkout endpoint.
+- [x] Implement customer's order creation flow.
 
 ### Testing
 
-- [ ] Successful checkout.
-- [ ] Empty cart checkout.
-- [ ] Invalid product checkout.
-- [ ] Invalid or unavailable product handling.
-- [ ] Price snapshot verification.
-- [ ] Order total calculation tests.
-- [ ] Transaction failure tests.
-- [ ] Relevant concurrency tests.
+- [x] Successful checkout.
+- [x] Empty cart checkout.
+- [x] Invalid product checkout.
+- [x] Invalid or unavailable product handling.
+- [x] Price snapshot verification.
+- [x] Order total calculation tests.
+- [x] Transaction failure tests.
+- [x] Relevant concurrency tests.
 
 ## 4.3 — Order Management
 
 ### Order Lifecycle
 
-- [ ] Implement order status model.
-- [ ] Implement allowed state transitions.
-- [ ] Implement invalid transition protection.
-- [ ] Support cancellation according to approved business rules.
+- [x] Implement order status model.
+- [x] Implement allowed state transitions.
+- [x] Implement invalid transition protection.
+- [x] Support cancellation according to approved business rules.
 
 Proposed lifecycle:
 
@@ -371,32 +382,32 @@ Pending → Confirmed → Shipped → Delivered
     +----------------→ Cancelled
 ```
 
-The allowed cancellation transitions must be explicitly defined before implementation.
+Implemented and human-accepted transition rule: orders can be cancelled only from `Pending`; `Confirmed`, `Shipped`, `Delivered`, and `Cancelled` orders cannot transition to `Cancelled`.
 
 ### Order Operations
 
-- [ ] Customer can view their own orders.
-- [ ] Customer can view individual order details.
-- [ ] Admin can view all orders.
-- [ ] Admin can manage order statuses.
-- [ ] Admin can access individual order details.
+- [x] Customer can view their own orders.
+- [x] Customer can view individual order details.
+- [x] Admin can view all orders.
+- [x] Admin can manage order statuses.
+- [x] Admin can access individual order details.
 
 ### Cash on Delivery
 
-- [ ] Implement Cash on Delivery as the initial payment method.
-- [ ] Store the selected payment method in the order.
-- [ ] Define payment status independently from order status where required.
-- [ ] No external payment gateway in this phase.
+- [x] Implement Cash on Delivery as the initial payment method.
+- [x] Store the selected payment method in the order.
+- [x] Define payment status independently from order status where required.
+- [x] No external payment gateway in this phase.
 
 ### Testing
 
-- [ ] Order domain unit tests.
-- [ ] Order state transition tests.
-- [ ] Order application tests.
-- [ ] Order API integration tests.
-- [ ] Customer ownership authorization tests.
-- [ ] Admin authorization tests.
-- [ ] Cancellation tests.
+- [x] Order domain unit tests.
+- [x] Order state transition tests.
+- [x] Order application tests.
+- [x] Order API integration tests.
+- [x] Customer ownership authorization tests.
+- [x] Admin authorization tests.
+- [x] Cancellation tests.
 
 ---
 
@@ -550,4 +561,4 @@ These items are not part of the initial delivery scope. They require separate re
 
 ---
 
-_Last updated: 2026-12-18_
+_Last updated: 2026-12-19_
