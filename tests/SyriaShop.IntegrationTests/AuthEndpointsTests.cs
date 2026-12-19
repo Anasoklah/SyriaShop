@@ -14,6 +14,7 @@ using SyriaShop.Application.Identity;
 
 namespace SyriaShop.IntegrationTests;
 
+[Collection(IntegrationTestCollection.Name)]
 public sealed class AuthEndpointsTests(CatalogApiFactory factory) : CatalogTestBase(factory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

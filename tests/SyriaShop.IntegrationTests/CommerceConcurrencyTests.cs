@@ -12,9 +12,7 @@ using SyriaShop.Infrastructure.Repositories;
 
 namespace SyriaShop.IntegrationTests;
 
-// Opt-in SQL suite: never loads the application's .env or connection string.
-// Set SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION for a disposable SQL Server.
-// The database name is always replaced with a unique test-only database.
+[Collection(IntegrationTestCollection.Name)]
 public sealed class CommerceConcurrencyTests : IAsyncLifetime
 {
     private string _connectionString = string.Empty;
@@ -26,18 +24,13 @@ public sealed class CommerceConcurrencyTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        var connection = Environment.GetEnvironmentVariable("SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION");
-        if (string.IsNullOrWhiteSpace(connection))
-        {
-            throw new InvalidOperationException("Provide an isolated SQL Server using SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION. Application SQL is never used.");
-        }
-
-        _connectionString = new SqlConnectionStringBuilder(connection)
+        var containerConnectionString = await TestDatabase.EnsureInitializedAsync();
+        _connectionString = new SqlConnectionStringBuilder(containerConnectionString)
         {
             InitialCatalog = $"SyriaShopConcurrencyTests_{Guid.NewGuid():N}"
         }.ConnectionString;
         await using var context = NewContext();
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
         context.Users.Add(new ApplicationUser { Id = _customerId, UserName = $"test-{_customerId:N}" });
         var category = Category.Create("Concurrency", "تزامن", $"concurrency-{Guid.NewGuid():N}");
         _categoryId = category.Id;

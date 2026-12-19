@@ -8,6 +8,7 @@ using SyriaShop.Domain;
 
 namespace SyriaShop.IntegrationTests;
 
+[Collection(IntegrationTestCollection.Name)]
 public sealed class OrdersEndpointsTests(CatalogApiFactory factory) : CatalogTestBase(factory)
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);

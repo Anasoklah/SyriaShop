@@ -3,6 +3,7 @@ using System.Text.Json;
 
 namespace SyriaShop.IntegrationTests;
 
+[Collection(IntegrationTestCollection.Name)]
 public sealed class OpenApiEndpointsTests(CatalogApiFactory factory) : CatalogTestBase(factory)
 {
     [Fact]
