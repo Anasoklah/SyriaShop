@@ -11,6 +11,11 @@ var envFilePath = EnvFileLocator.Locate()
 builder.Configuration.AddInMemoryCollection(EnvFileLoader.Load(envFilePath));
 
 builder.Services.AddControllers();
+
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors();
+}
 builder.Services.AddOpenApi(options =>
     options.AddDocumentTransformer(new SyriaShop.Api.Documents.OpenApiDocumentInfoTransformer()));
 builder.Services.AddProblemDetails();
@@ -57,6 +62,10 @@ app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
+    app.UseCors(policy => policy
+        .WithOrigins("http://localhost:5173")
+        .AllowAnyHeader()
+        .AllowAnyMethod());
     app.MapOpenApi();
     app.MapScalarApiReference();
 }
