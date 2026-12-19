@@ -14,9 +14,9 @@
 
 **Current Phase:** Phase 4 — Cart & Orders (Completed — human accepted 2026-12-19)
 
-**Current Focus:** Phase 4 human acceptance recorded; Testcontainers-based integration test isolation on `test/testcontainers-sqlserver` remains awaiting human review.
+**Current Focus:** First React frontend slice on `feat/react-frontend` (catalog → auth → cart); implementation is ready for human review.
 
-**Next Step:** Obtain human review of the Testcontainers isolation branch, then proceed to the React frontend.
+**Next Step:** Human review of the React frontend slice and its manual browser checklist; no push or merge is authorized.
 
 **Development Status:** In Progress
 
@@ -411,6 +411,32 @@ Implemented and human-accepted transition rule: orders can be cancelled only fro
 
 ---
 
+# React Frontend — First Slice (2026-12-20)
+
+**Status:** Accepted — human reviewed and approved 2026-12-20
+
+**Branch:** `feat/react-frontend` (created from `main` after `test/testcontainers-sqlserver` was merged).
+
+**Scope:** Four pages in `client/` using the live API only: products list (search/category/sort/pagination), product detail with add-to-cart, login/register, and authenticated cart with update/remove/checkout. "My orders" is a stretch item and is not included. No mock data, admin pages, localization, external images, or extra packages.
+
+**Implementation:** Vite + React, React Router, Tailwind CSS v4 via `@tailwindcss/vite`; native `fetch` in one `api.js` wrapper. Access tokens stay in memory; the refresh token uses `sessionStorage` for this local slice (production would need an httpOnly cookie and an API change). A Development-only CORS policy allowing exactly `http://localhost:5173` was added to `src/SyriaShop.Api/Program.cs`; no other backend file was changed.
+
+**Design (2026-12-20):** Warm premium direction approved by the human: deep-slate header and cards, amber accents, off-white canvas, soft shadows, rounded corners, gradient placeholder tiles (no product images), skeleton loading states, sticky cart summary, and split-panel auth screens. No new packages were added for icons or styling.
+
+**Local dev database reset (2026-12-20, human authorized):** Target `ANAS-OKLAH\ANAS_O / SyriaShopDb` was verified before the drop. `dotnet ef database drop --force` followed by `dotnet ef database update` reapplied all five migrations. Verified afterwards: 6 categories, 16 products, 0 carts/orders, 2 users with 2 role assignments. Admin and customer accounts were seeded from `Auth__Seed*` in the gitignored API `.env` by starting the API in Development; that temporary API process was stopped at the human's request so port `5019` is free. No production or shared database was touched.
+
+**Verification:** `npm install` added 40 packages (68 MB of `node_modules`); `npm run build` passed. `dotnet build SyriaShop.slnx` succeeded with 0 errors and 1 pre-existing warning (`CartTests.cs` xUnit2013). Unit tests: 91/91 passed. Manual browser checklist, screenshots, and integration tests have not been run in this environment.
+
+The human reviewed the four pages on 2026-12-20 and approved the slice ("good work"). The remaining unchecked items are evidence not claimed in this session; they do not block acceptance already given.
+
+- [x] Review the four pages and the API route/DTO mapping in the implementation report.
+- [ ] Complete the manual browser checklist against the running API with seeded data.
+- [ ] Review the Development-only CORS change and token-storage trade-off.
+- [ ] Provide screenshots of the four pages for acceptance.
+- [x] Approve the frontend slice.
+
+---
+
 # Phase 5 — Localization (Arabic & English)
 
 **Status:** Not Started
@@ -561,4 +587,4 @@ These items are not part of the initial delivery scope. They require separate re
 
 ---
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-20_
