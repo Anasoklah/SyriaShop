@@ -14,9 +14,9 @@
 
 **Current Phase:** Phase 4 — Cart & Orders (implementation/review fixes; acceptance pending)
 
-**Current Focus:** Authentication hardening on `fix/auth-hardening`: refresh-token hashing, login lockout, and authenticated logout; human acceptance remains pending.
+**Current Focus:** Testcontainers-based integration test isolation on `test/testcontainers-sqlserver`; authentication hardening is completed and merged.
 
-**Next Step:** Obtain human review of authentication hardening and configure an isolated SQL Server for the remaining commerce concurrency checks. No commit, push, or migration is authorized for this task.
+**Next Step:** Obtain human review of the Testcontainers isolation branch, then proceed to the React frontend.
 
 **Development Status:** In Progress
 
@@ -134,9 +134,9 @@
 
 # Phase 3 — Identity & Authentication
 
-**Status:** Implemented with review fixes — verification incomplete; human acceptance pending
+**Status:** Completed — implemented, hardened, and merged; human accepted 2026-12-19
 
-**Branches:** `feat/auth-jwt` (original implementation); `fix/auth-hardening` (current security fixes)
+**Branches:** `feat/auth-jwt` (original implementation); `fix/auth-hardening` (security fixes)
 
 ### Authentication
 
@@ -174,7 +174,7 @@
 
 ### Authentication Hardening — 2026-12-18
 
-**Status:** Implemented; targeted checks passed; full-suite verification incomplete; awaiting human review/acceptance.
+**Status:** Completed — implemented, merged to `main` via PR #4, and accepted by the human on 2026-12-19.
 
 | Fix | Implementation | Verification |
 | --- | --- | --- |
@@ -187,6 +187,7 @@
 - `dotnet build SyriaShop.slnx --nologo -v minimal`: passed; 0 warnings, 0 errors (exit 0).
 - `dotnet test SyriaShop.slnx --nologo -v minimal`: unit 91/91 passed; integration 86/96 passed, 10 failed, none skipped (exit 1).
 - All 10 full-suite failures are the existing `CommerceConcurrencyTests` fixture guard: missing `SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION`. Baseline before these changes: unit 91/91; integration 71/81 with the same 10 fixture failures. No all-tests-passing claim is made.
+- Superseded on 2026-12-19: with Testcontainers isolation (see Integration Test Isolation below), two consecutive full-suite runs passed — unit 91/91 and integration 97/97 each run, including all 10 concurrency cases.
 - Focused `AuthEndpointsTests` + `OpenApiEndpointsTests` run with `--no-build`: 34/34 passed, none failed/skipped (exit 0).
 - The interrupted final run had no test exit files and included a SQL timeout; it was not used as final evidence. The complete rerun produced all three exit files and the results above.
 - `git diff --check`: passed. Git reports LF-to-CRLF working-copy notices, not compiler warnings.
@@ -196,12 +197,12 @@
 
 ### Human Review
 
-- [ ] Review authentication implementation.
-- [ ] Review refresh token lifecycle and security.
-- [ ] Review authorization implementation.
-- [ ] Inspect Git diff.
-- [ ] Approve Phase 3.
-- [ ] Merge `feat/auth-jwt` through GitHub.
+- [x] Review authentication implementation.
+- [x] Review refresh token lifecycle and security.
+- [x] Review authorization implementation.
+- [x] Inspect Git diff.
+- [x] Approve Phase 3.
+- [x] Merge `feat/auth-jwt` through GitHub.
 
 ---
 
@@ -211,7 +212,7 @@
 
 **Branch:** `feat/cart-and-orders`
 
-**Notes:** Code and test cases are present. The full migration chain was applied successfully to the explicitly authorized recreated local database; integration behavior remains unverified. Payment status tracking independent from order status still needs a business rule decision. No Phase 4 checklist has been marked accepted by the agent.
+**Notes:** Code and test cases are present. The full migration chain was applied successfully to the explicitly authorized recreated local database. Integration behavior is now verified against the isolated Testcontainers SQL Server (see Integration Test Isolation — 2026-12-19); human acceptance remains pending. Payment status tracking independent from order status still needs a business rule decision. No Phase 4 checklist has been marked accepted by the agent.
 
 ### Phase 4 verification record — 2026-12-18
 
@@ -237,6 +238,32 @@
 The uncommitted replacement `20261218142656_AddCartsAndOrderItems` was removed in favor of `20261218151436_AddOrdersFromExistingCart` (+ Designer/current snapshot). The differential migration creates only `Orders`/`OrderItems`, their indexes/FKs and the order-item quantity check. It neither recreates existing carts nor duplicates their quantity check, changes product columns, or renames tables. Status/Stock concurrency predicates need no new SQL columns.
 
 **Authorized local database reset — 2026-12-18:** Anas explicitly approved deleting SyriaShopDb without backup. EF context info and SQL server machine identity confirmed the local target `ANAS-OKLAH\ANAS_O` / `SyriaShopDb`. The old history contained `20261218142656_AddCartsAndOrderItems`. `dotnet ef database drop --force` followed by `dotnet ef database update` succeeded. The new history contains `20261106153852_Initial`, `20261106161530_AddCatalog`, `20261107222433_AddIdentity`, `20261109000000_AddCartsAndCartItems`, and `20261218151436_AddOrdersFromExistingCart` (all EF 10.0.14). Carts, CartItems, Orders and OrderItems exist with zero rows; primary/foreign keys, quantity checks and expected indexes were verified directly. This fresh-database check is not evidence of a non-destructive upgrade of an existing database. Integration tests and human acceptance remain pending. Ordered local commits were subsequently authorized; no push or merge is authorized.
+
+### Integration Test Isolation — 2026-12-19
+
+**Branch:** `test/testcontainers-sqlserver` (created from `main` after human approval).
+
+**Status:** Implemented and verified — Awaiting Human Review.
+
+| Change | Implementation | Verification |
+| --- | --- | --- |
+| Package | `Testcontainers.MsSql` 4.17.0 added to `SyriaShop.IntegrationTests` only (human-approved). | Restore/build succeeds; no other project references it. |
+| Shared container | One `MsSqlContainer` per test assembly, owned by an xUnit collection fixture (`IntegrationTestCollection` / `TestDatabaseFixture`); image `mcr.microsoft.com/mssql/server:2022-CU14-ubuntu-22.04`; 3-minute wait timeout. | Container starts once per run and is disposed at the end; `docker ps -a` shows no leftover containers after the runs. |
+| Factory wiring | `CatalogApiFactory` points the host at the container through `ConnectionStrings__Default` and supplies explicit test JWT/seed settings before the host builds; the developer `.env` is bypassed through the new `SYRIASHOP_ENV_FILE` locator override. | `TestDatabaseTests` asserts the host uses `SyriaShopIntegrationTests` and the explicit test seed/JWT configuration. |
+| Schema | EF migrations (`Database.MigrateAsync`) run once at fixture startup against the container. | The full five-migration chain applies cleanly; catalog seed data is available to endpoint tests. |
+| Concurrency tests | `CommerceConcurrencyTests` uses the shared container; the `SYRIASHOP_CONCURRENCY_TEST_SERVER_CONNECTION` guard is removed; each test still creates and drops a unique `SyriaShopConcurrencyTests_<guid>` database with migrations. | All 10 previously failing concurrency cases pass. |
+| Test isolation | All integration test classes run in one xUnit collection, so classes execute sequentially against the shared container. Existing unique-data test patterns are retained; no table reset is needed. | Two consecutive full-suite runs are green. |
+
+**Verification (2026-12-19, Windows working tree):**
+
+- `dotnet build SyriaShop.slnx --no-restore --no-incremental -v minimal`: succeeded; 0 errors; 1 pre-existing warning (`CartTests.cs` xUnit2013); no new warnings.
+- Run 1: `dotnet test SyriaShop.slnx --nologo -v minimal` — unit 91/91, integration 97/97, none failed/skipped (exit 0).
+- Run 2 (immediately after): unit 91/91, integration 97/97, none failed/skipped (exit 0).
+- Developer database `ANAS-OKLAH\ANAS_O` / `SyriaShopDb` was not modified: row counts (users=357, refresh tokens=604, products=150, orders=105) and the latest migration were identical before and after both runs.
+- The first run pulled the SQL Server image (about 578 MB compressed); the download on this network took about an hour. Subsequent runs reuse the local image.
+- The local SQL Server service remained running; isolation is proven by the factory configuration and the `TestDatabaseTests` assertion rather than by stopping the service.
+
+**Notes:** `CommerceConcurrencyTests` now exercises the migration chain instead of `EnsureCreated`. The `.env` bypass is a test-only locator override (`SYRIASHOP_ENV_FILE`); normal app startup behavior is unchanged. No commit, push, or merge was performed.
 
 **Goal:** Implement the complete shopping and order lifecycle for authenticated customers.
 
