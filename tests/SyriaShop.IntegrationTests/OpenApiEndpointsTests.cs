@@ -22,6 +22,7 @@ public sealed class OpenApiEndpointsTests(CatalogApiFactory factory) : CatalogTe
     [InlineData("/api/auth/login", "post", false)]
     [InlineData("/api/auth/register", "post", false)]
     [InlineData("/api/auth/refresh", "post", false)]
+    [InlineData("/api/auth/logout", "post", true)]
     [InlineData("/api/products", "get", false)]
     [InlineData("/api/categories", "get", false)]
     [InlineData("/api/cart", "get", true)]

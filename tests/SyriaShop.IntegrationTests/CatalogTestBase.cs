@@ -24,6 +24,15 @@ public abstract class CatalogTestBase : IClassFixture<CatalogApiFactory>
 
     protected HttpClient HttpClient { get; }
 
+    protected async Task<T> InspectIdentityAsync<T>(
+        Func<AppDbContext, UserManager<ApplicationUser>, Task<T>> inspect)
+    {
+        await using var scope = Factory.Services.CreateAsyncScope();
+        return await inspect(
+            scope.ServiceProvider.GetRequiredService<AppDbContext>(),
+            scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>());
+    }
+
     protected async Task SeedIdentityAsync()
     {
         using var scope = Factory.Services.CreateScope();

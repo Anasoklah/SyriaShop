@@ -1,4 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SyriaShop.Application;
+using SyriaShop.Application.Exceptions;
 using SyriaShop.Application.Identity;
 
 namespace SyriaShop.Api.Controllers;
@@ -6,8 +9,24 @@ namespace SyriaShop.Api.Controllers;
 [ApiController]
 [Route("api/auth")]
 [Produces("application/json")]
-public sealed class AuthController(IIdentityService identityService) : ControllerBase
+public sealed class AuthController(IIdentityService identityService, ICurrentUser currentUser) : ControllerBase
 {
+    [Authorize]
+    [HttpPost("logout")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken)
+    {
+        var userId = currentUser.UserId;
+        if (userId == Guid.Empty)
+        {
+            throw new UnauthorizedException("Invalid credentials.");
+        }
+
+        await identityService.RevokeUserTokensAsync(userId, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("register")]
     [ProducesResponseType(typeof(TokenPairResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]

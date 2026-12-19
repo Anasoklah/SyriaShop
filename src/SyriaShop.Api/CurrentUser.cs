@@ -11,8 +11,7 @@ public sealed class CurrentUser(IHttpContextAccessor httpContextAccessor) : ICur
     {
         get
         {
-            var claim = httpContextAccessor.HttpContext?.User.FindFirst(JwtRegisteredClaimNames.Sub)
-                ?? httpContextAccessor.HttpContext?.User.FindFirst(ClaimTypes.NameIdentifier);
+            var claim = httpContextAccessor.HttpContext?.User.FindFirst(JwtRegisteredClaimNames.Sub);
 
             return Guid.TryParse(claim?.Value, out var userId) ? userId : Guid.Empty;
         }
