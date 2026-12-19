@@ -34,6 +34,21 @@ dotnet test SyriaShop.slnx
 dotnet run --project src/SyriaShop.Api
 ```
 
+## React client (first slice)
+
+A small React + Vite client lives in `client/`. It uses the real API; there is no mock data.
+
+```bash
+cd client
+cp .env.example .env
+npm install
+npm run dev
+```
+
+Set `VITE_API_BASE_URL` in `client/.env` (project root of the client, not `client/src/`) to the running API's base URL; `http://localhost:5019` matches the Development launch profile. Restart `npm run dev` after changing `.env`. Run the API with `dotnet run --project src/SyriaShop.Api` in the Development environment; the API allows browser requests only from `http://localhost:5173` in Development.
+
+`npm run build` produces `client/dist/`. `node_modules/` is gitignored; `package-lock.json` is committed.
+
 ## Documentation
 
 - [`PLAN.md`](PLAN.md) — roadmap and honest status of every phase
